@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>earthtype — typing test</title>
+<style>
+@font-face{font-family:EarthNova;src:url("assets/EarthNova-Regular.ttf") format("truetype");font-display:swap}
+:root{--bg:#17191d;--panel:#202329;--text:#d8dbe2;--muted:#777e8b;--accent:#e2b714;--wrong:#e05b65;--line:#30343d}
+*{box-sizing:border-box;font-family:EarthNova,system-ui,sans-serif!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+header{width:min(1050px,calc(100% - 42px));margin:32px auto 0;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:25px;letter-spacing:-1px;color:var(--text)}.brand span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin-top:3px}
+.header-right{font-size:13px;color:var(--muted)}
+main{width:min(1050px,calc(100% - 42px));margin:90px auto 0;flex:1}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 16px;margin-bottom:28px}
+.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.label{font-size:12px;color:var(--muted);margin-right:3px}
+button{font-size:13px;border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:5px;cursor:pointer;transition:.15s}
+button:hover{color:var(--text);background:#30343d}button.active{color:var(--accent);background:#393321}
+#typing-area{position:relative;min-height:190px;padding:10px 3px 22px;cursor:text}
+#words{font-size:clamp(22px,3vw,30px);line-height:1.8;letter-spacing:.15px;color:#686f7b;word-spacing:5px;user-select:none;overflow-wrap:anywhere}
+.char{position:relative}.char.correct{color:var(--text)}.char.incorrect{color:var(--wrong);text-decoration:underline}.char.current:before{content:"";position:absolute;left:-2px;top:5px;bottom:3px;width:2px;background:var(--accent);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{opacity:0}}
+#entry{position:absolute;inset:0;width:100%;height:100%;opacity:0;resize:none;border:0;outline:0;cursor:text}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 32px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:15px 17px}
+.stat .num{font-size:27px;color:var(--accent)}.stat .name{font-size:12px;color:var(--muted);margin-top:2px}
+.actions{display:flex;justify-content:center;gap:12px;align-items:center}.restart{background:var(--accent);color:#17191d;padding:10px 18px;border-radius:6px}.restart:hover{background:#f0c72d;color:#17191d}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin-top:17px}
+footer{width:min(1050px,calc(100% - 42px));margin:65px auto 24px;display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+#result{display:none;text-align:center;padding:22px 0 5px;color:var(--muted);font-size:14px}#result strong{color:var(--accent);font-size:22px;font-weight:normal}
+@media(max-width:600px){main{margin-top:55px}.stats{grid-template-columns:repeat(2,1fr)}header{margin-top:22px}footer{margin-top:45px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><span>⌁</span> earthtype</div><div class="sub">a quiet place to practice</div></div><div class="header-right">typing test / 01</div></header>
+<main>
+  <div class="toolbar">
+    <div class="group"><span class="label">time</span><button class="mode active" data-time="15">15</button><button class="mode" data-time="30">30</button><button class="mode" data-time="60">60</button><button class="mode" data-time="120">120</button></div>
+    <div class="group"><span class="label">options</span><button id="punct">punctuation: off</button><button id="numbers">numbers: off</button></div>
+  </div>
+  <section id="typing-area" aria-label="Typing test">
+    <div id="words"></div><textarea id="entry" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type the words shown above"></textarea>
+  </section>
+  <div class="stats">
+    <div class="stat"><div class="num" id="timer">15</div><div class="name">seconds left</div></div>
+    <div class="stat"><div class="num" id="wpm">0</div><div class="name">words per minute</div></div>
+    <div class="stat"><div class="num" id="accuracy">100%</div><div class="name">accuracy</div></div>
+    <div class="stat"><div class="num" id="characters">0</div><div class="name">characters typed</div></div>
+  </div>
+  <div class="actions"><button class="restart" id="restart">↻ restart test</button></div>
+  <div class="hint">click the words and start typing · press tab + enter to restart</div>
+  <div id="result"></div>
+</main>
+<footer><span>earthtype — powered by your focus</span><span>the font is the interface.</span></footer>
+<script>
+const bank=("the quiet morning arrived with a soft light across the room and the world began to wake. a small idea can become something wonderful when you give it time. keep your thoughts clear and your hands moving at a steady pace. every new attempt is a chance to learn a little more. make space for curiosity and let the next word find its way. practice is not about being perfect it is about becoming more comfortable with the process.").replace(/[.,]/g,"").split(/\s+/);
+const $=id=>document.getElementById(id);
+let duration=15, punctuation=false,numbers=false,target="",started=false,finished=false,startAt=0,interval=null,typed="",correct=0,total=0;
+function randomWords(){let a=[];for(let i=0;i<100;i++){let w=bank[Math.floor(Math.random()*bank.length)];if(punctuation&&i%13===7)w+=",";if(punctuation&&i%19===10)w+=".";if(numbers&&i%17===5)w=String(Math.floor(Math.random()*900)+100);a.push(w)}return a.join(" ")}
+function render(){let html="";for(let i=0;i<target.length;i++){let cls="char";if(i<typed.length)cls+=typed[i]===target[i]?" correct":" incorrect";if(i===typed.length&&!finished)cls+=" current";html+=`<span class="${cls}">${target[i]===" "?"&nbsp;":target[i].replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}</span>`} $("words").innerHTML=html}
+function reset(){clearInterval(interval);interval=null;started=false;finished=false;typed="";correct=0;total=0;target=randomWords();$("entry").value="";$("timer").textContent=duration;$("wpm").textContent="0";$("accuracy").textContent="100%";$("characters").textContent="0";$("result").style.display="none";render();$("entry").focus()}
+function finish(){finished=true;clearInterval(interval);$("entry").blur();$("result").style.display="block";$("result").innerHTML=`test complete · <strong>${$("wpm").textContent} wpm</strong> · ${$("accuracy").textContent} accuracy`}
+function update(){let elapsed=(Date.now()-startAt)/1000;let remaining=Math.max(0,duration-elapsed);$("timer").textContent=Math.ceil(remaining);let right=0;for(let i=0;i<typed.length;i++)if(typed[i]===target[i])right++;let mins=Math.max(elapsed,1)/60;$("wpm").textContent=Math.round((right/5)/mins);$("accuracy").textContent=(typed.length?Math.round(right/typed.length*100):100)+"%";$("characters").textContent=typed.length;render();if(remaining<=0)finish()}
+$("entry").addEventListener("input",e=>{if(finished)return;typed=e.target.value.slice(0,target.length);if(!started&&typed.length){started=true;startAt=Date.now();interval=setInterval(update,100)}update();if(typed.length>=target.length)finish()});
+$("typing-area").addEventListener("click",()=>$("entry").focus());$("restart").onclick=reset;
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.remove("active"));b.classList.add("active");duration=Number(b.dataset.time);reset()});
+$("punct").onclick=()=>{punctuation=!punctuation;$("punct").textContent="punctuation: "+(punctuation?"on":"off");reset()};
+$("numbers").onclick=()=>{numbers=!numbers;$("numbers").textContent="numbers: "+(numbers?"on":"off");reset()};
+document.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();if(e.shiftKey)return;$("entry").blur();}if(e.key==="Enter"&&e.target!==$("entry")){e.preventDefault();reset()}});
+reset();
+</script>
+</body></html>
